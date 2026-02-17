@@ -4,11 +4,10 @@ import subprocess
 import os
 
 
-# Конфигурация
 base_path = os.path.dirname(os.path.abspath(__file__))
 log_file_path = os.path.join(base_path, 'nginx.log')
 CSV_FILE = 'nginx_report.csv'
-GIT_REPO_PATH = '../'  # Путь к локальному репозиторию
+GIT_REPO_PATH = '../'
 
 
 def parse_logs():
@@ -34,15 +33,28 @@ def parse_logs():
 
 def git_push():
     try:
-        # Автоматизируем Git команды
-        subprocess.run(["git", "add", CSV_FILE], check=True)
-        subprocess.run(["git", "commit", "-m", "Update nginx logs report"], check=True)
-        subprocess.run(["git", "push"], check=True)
-        print("Pushed to Git successfully!")
+        repo_dir = os.path.dirname(os.path.abspath(__file__))
+
+        subprocess.run(["git", "config", "user.email", "devops-bot@example.com"], cwd=repo_dir)
+        subprocess.run(["git", "config", "user.name", "DevOps Bot"], cwd=repo_dir)
+
+
+        subprocess.run(["git", "add", CSV_FILE], cwd=repo_dir, check=True)
+
+        status = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=repo_dir)
+        if status.returncode != 0:
+            subprocess.run(["git", "commit", "-m", "Update nginx logs report"], cwd=repo_dir, check=True)
+
+            subprocess.run(["git", "push"], cwd=repo_dir, check=True)
+            print("Pushed to Git successfully!")
+        else:
+            print("No changes to commit.")
+
     except subprocess.CalledProcessError as e:
-        print(f"Git error: {e}")
+        print(f"Git execution failed. Make sure you are authenticated in your terminal.")
+        print(f"Command that failed: {' '.join(e.cmd)}")
 
 
 if __name__ == "__main__":
     parse_logs()
-    git_push() # Раскомментируй, когда настроишь Git репозиторий
+    git_push()
